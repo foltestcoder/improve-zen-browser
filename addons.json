@@ -1,0 +1,17 @@
+{
+  "ublock-origin": {
+    "id": "uBlock0@raymondhill.net",
+    "version": "1.77.4",
+    "sha256": "5ffd52b863d5a02a639423e90252f7a7f8866c5599e360970f4d1f69dfc4b74a"
+  },
+  "decentraleyes": {
+    "id": "jid1-BoFifL9Vbdl2zQ@jetpack",
+    "version": "3.0.3",
+    "sha256": "08e61692f6efa3cbaa786c87f47e3c0633ccc68b8bc36999ae2dc77545bacca0"
+  },
+  "istilldontcareaboutcookies": {
+    "id": "idcac-pub@guus.ninja",
+    "version": "1.1.9",
+    "sha256": "42922f61cfc53e2103e492ddbe5736caf503d9dad4a88690efc4c64dac10d5c7"
+  }
+}

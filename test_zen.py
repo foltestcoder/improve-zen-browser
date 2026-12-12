@@ -1,0 +1,137 @@
+# SPDX-License-Identifier: GPL-3.0-only
+import contextlib
+import importlib.util
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+spec = importlib.util.spec_from_file_location("zen", Path(__file__).with_name("improve-zen-browser.py"))
+zen = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(zen)
+
+
+class Installation(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / "Zen Browser"
+        self.root.mkdir()
+        (self.root / "zen").touch()
+        (self.root / "application.ini").write_text("[App]\nName=Zen\n")
+        self.target = self.root / "distribution/policies.json"
+        self.assets = self.target.parent / "improve-zen-browser"
+
+    def run_action(self, action, preset="balanced"):
+        with contextlib.redirect_stdout(io.StringIO()):
+            zen.configure(self.root, action, zen.PRESETS[preset])
+
+    def policies(self):
+        return json.loads(self.target.read_bytes())["policies"]
+
+    def test_preview(self):
+        self.run_action("preview")
+        self.assertFalse(self.target.parent.exists())
+
+    def test_switch_and_restore(self):
+        self.target.parent.mkdir()
+        old = b'{"policies":{"DisableAppUpdate":true,"Preferences":{"browser.test":true}}}\n'
+        self.target.write_bytes(old)
+        self.run_action("install", "strict")
+        self.assertFalse(self.policies()["Preferences"]["media.peerconnection.enabled"]["Value"])
+        self.assertEqual(self.policies()["EnableTrackingProtection"]["Category"], "strict")
+        self.run_action("install")
+        self.assertNotIn("media.peerconnection.enabled", self.policies()["Preferences"])
+        self.assertEqual(self.policies()["AIControls"]["Translations"]["Value"], "available")
+        self.run_action("check")
+        self.assertEqual(len(self.policies()["ExtensionSettings"]), 3)
+        self.run_action("install", "minimal")
+        self.assertNotIn("AIControls", self.policies())
+        self.assertNotIn("ExtensionSettings", self.policies())
+        self.assertTrue(self.policies()["DisableAppUpdate"])
+        self.assertTrue(self.policies()["Preferences"]["browser.test"])
+        self.assertFalse(list(self.assets.glob("*.xpi")))
+        self.run_action("restore")
+        self.assertEqual(self.target.read_bytes(), old)
+
+    def test_no_original(self):
+        self.run_action("install")
+        self.run_action("install")
+        self.run_action("restore")
+        self.assertFalse(self.target.exists())
+        self.assertFalse(self.assets.exists())
+
+    def test_custom(self):
+        output, files = zen.build(None, self.assets, {"ublock-origin", "search"})
+        policies = json.loads(output)["policies"]
+        self.assertEqual(len(files), 1)
+        self.assertNotIn("DisableAccounts", policies)
+        self.assertFalse(policies["Preferences"]["browser.search.suggest.enabled"]["Value"])
+
+    def test_external_change(self):
+        self.run_action("install")
+        self.target.write_bytes(b"{}")
+        for action in ("install", "restore", "check"):
+            with self.assertRaises(ValueError):
+                self.run_action(action)
+        self.assertEqual(self.target.read_bytes(), b"{}")
+
+    def test_damaged_xpi(self):
+        self.run_action("install")
+        (self.assets / "ublock-origin.xpi").write_bytes(b"damaged")
+        with self.assertRaises(ValueError):
+            self.run_action("check")
+        self.run_action("install")
+        self.run_action("check")
+
+    def test_invalid_bundle(self):
+        with patch.dict(zen.ADDONS["ublock-origin"], sha256="bad"):
+            with self.assertRaises(ValueError):
+                self.run_action("install")
+        self.assertFalse(self.assets.exists())
+
+    def test_rollback(self):
+        self.run_action("install", "minimal")
+        original_write = zen.write
+
+        def fail_target(path, data, mode):
+            if path == self.target:
+                raise OSError("test failure")
+            original_write(path, data, mode)
+
+        with patch.object(zen, "write", fail_target), self.assertRaises(OSError):
+            self.run_action("install")
+        self.run_action("check", "minimal")
+        self.assertFalse(list(self.assets.glob("*.xpi")))
+
+    def test_profiles(self):
+        (self.root / "prefs.js").touch()
+        css = self.root / "chrome/userChrome.css"
+        css.parent.mkdir()
+        css.write_bytes(b"/* personal CSS */\r\n")
+        with patch.object(zen, "elevated", return_value=False):
+            zen.style(self.root)
+            zen.style(self.root)
+            self.assertEqual(css.read_bytes().count(b"Improve Zen Browser begin"), 1)
+            zen.style(self.root, True)
+        self.assertEqual(css.read_bytes(), b"/* personal CSS */\r\n")
+
+    def test_platform_layouts(self):
+        self.assertEqual(zen.detect(self.root), self.root.resolve())
+        (self.root / "zen").rename(self.root / "zen.exe")
+        self.assertEqual(zen.detect(self.root), self.root.resolve())
+        app = self.root / "Zen.app"
+        resources = app / "Contents/Resources"
+        resources.mkdir(parents=True)
+        (app / "Contents/MacOS").mkdir()
+        (app / "Contents/MacOS/zen").touch()
+        (resources / "application.ini").write_text("Name=Zen\n")
+        self.assertEqual(zen.detect(app), resources.resolve())
+
+    def test_menu(self):
+        with patch("builtins.input", side_effect=["s", "7", "i", "y"]), contextlib.redirect_stdout(io.StringIO()):
+            zen.menu(self.root)
+        self.assertNotIn("media.peerconnection.enabled", self.policies()["Preferences"])
+        self.assertIn("EnableTrackingProtection", self.policies())
