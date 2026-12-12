@@ -1,50 +1,94 @@
-# Improve Zen Browser
+<p align="center"><img src="docs/logo.svg" width="82" alt=""></p>
+<h1 align="center">Improve Zen Browser</h1>
+<p align="center">
+  <a href="https://github.com/foltestcoder/improve-zen-browser/actions/workflows/test.yml"><img src="https://github.com/foltestcoder/improve-zen-browser/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-76e5d1" alt="GPL-3.0-only"></a>
+  <img src="https://img.shields.io/badge/Python-3.9%2B-a5baff" alt="Python 3.9 or later">
+</p>
 
-Improve Zen Browser is a Linux script that disables Mozilla accounts and Sync, telemetry uploads, Firefox Studies, Nimbus rollouts, Firefox Suggest, sponsored content, and Mozilla recommendations. It also disables Firefox Relay, VPN promotions, and Pocket where the build supports those preferences.
+Choose which Mozilla services to disable in Zen, install three signed extensions offline, and restore your original policies at any time. The installer uses only the Python standard library.
 
-The changes apply to **all users and profiles of the selected Zen installation** after a restart. The script leaves account data intact and does not edit profile files directly.
+[Download the latest release](https://github.com/foltestcoder/improve-zen-browser/releases/latest) · [Presets](#presets) · [Rollback](#rollback)
 
-## Installation
+## Quick start
 
-Download and extract the entire repository. Keep the three XPI files next to the script. Close Zen, then run these commands from the project directory with Python 3.9 or later.
-
-```bash
-python3 improve-zen-browser.py preview
-sudo /usr/bin/python3 -I improve-zen-browser.py install
-```
-
-The first command shows the proposed policies without writing any files. The second installs them and copies the bundled extensions into Zen’s installation directory.
-
-The default location is `/opt/zen-browser-bin` on Arch Linux. For another unpacked build, append `--zen-dir /path/to/zen` to each command. Choose the directory containing both `zen` and `application.ini`. Omit `sudo` if you own the installation directory. Read-only Flatpak and AppImage installations are unsupported.
-
-Restart Zen and check `about:policies` and `about:addons`. Zen installs the extensions from local files at startup. You can disable them individually. Offline installation was tested with a fresh profile on Zen 1.26b.
-
-## Remaining Mozilla connections
-
-Zen uses Gecko. These policies do not remove Mozilla code or block domains. Signature checks, security lists, Remote Settings, and extension updates may still contact Mozilla. The script preserves your browser update settings. After updating the Zen package, check that the policies are still active.
-
-## Restore previous policies
-
-Close Zen and run the following command from the project directory.
+Extract the entire archive and open a terminal in that directory. Close Zen before applying changes. Run the menu as your normal user to explore the options.
 
 ```bash
-sudo /usr/bin/python3 -I improve-zen-browser.py restore
+python3 improve-zen-browser.py menu
 ```
 
-The script backs up `distribution/policies.json` to `distribution/improve-zen-browser/original.json`. Reinstalling preserves the first backup. If no policy file existed before installation, the restore command removes the one the script created. If another program or user edits the policies, the script stops so you can compare the current file with the backup.
+![Interactive terminal menu with the Balanced preset selected](docs/menu.svg)
 
-Restoring policies leaves extensions and their data in existing profiles. Remove unwanted extensions through `about:addons`.
+Press a preset key or enter a feature number, then press Enter. Use **p** to preview. **i** and **r** ask for confirmation. System installations require write access. For example, on Arch Linux, run `sudo /usr/bin/python3 -I improve-zen-browser.py menu` from a trusted copy.
 
-## License
+**Policies affect every profile and user of the selected installation.** Restart Zen and inspect `about:policies` and `about:addons`. The separate styling commands affect only the specified profile.
 
-The script and documentation are licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). The bundled extensions retain their own licenses.
+## Presets
+
+| Preset | Changes |
+| --- | --- |
+| Minimal | Disable Mozilla accounts, Sync, telemetry uploads, studies, Nimbus rollouts, Firefox Suggest and promotions. No extensions added. |
+| Balanced (default) | Minimal plus the three extensions, reduced speculative networking and blocked built-in AI features. Keeps page translation available. |
+| Strict | Balanced plus strict tracking protection. Blocks translation, remote search suggestions and WebRTC. Calls and some websites may stop working. |
+| Custom | Start empty on the command line with `--preset custom` or toggle individual features in the menu. |
+
+AI controls require a Zen build supporting the `AIControls` policy. Other preferences depend on the build. Zen still uses Gecko. Signature checks, security lists, Remote Settings and extension updates can contact Mozilla. Browser update policies are preserved.
+
+## Command line
+
+Without arguments the script previews Balanced without writing anything. Here is an example for a writable installation.
+
+```bash
+python3 improve-zen-browser.py preview --preset strict --disable webrtc
+python3 improve-zen-browser.py install --preset strict --disable webrtc
+python3 improve-zen-browser.py check --preset strict --disable webrtc
+python3 improve-zen-browser.py preview --preset custom --enable mozilla ai ublock-origin
+```
+
+Disabling the `webrtc` option **keeps browser calls available**. Use `--help` for all feature names. Each install starts from the original policies, so you can switch presets or drop individual changes by reinstalling. The check command verifies files and package hashes against the requested options. It cannot inspect a running browser. Use the same permissions for checking and installing if the backup is private.
+
+### Installation paths
+
+The script searches common locations. If it finds several installations or none, pass `--zen-dir` to select one.
+
+| System | Example |
+| --- | --- |
+| Linux | `python3 improve-zen-browser.py preview --zen-dir /opt/zen-browser-bin` |
+| Windows | `py -3 improve-zen-browser.py preview --zen-dir "C:\Program Files\Zen Browser"` |
+| macOS | `python3 improve-zen-browser.py preview --zen-dir "/Applications/Zen.app"` |
+
+Use an elevated terminal only if needed. The script checks for Zen's executable and `application.ini`. On macOS, changes inside an application bundle can affect code signing and be overwritten by updates. Read-only Flatpak and AppImage builds are unsupported. Recheck policies after upgrading Zen.
+
+The CLI and file operations are tested with mock installations on Linux, macOS and Windows. Offline extension installation was also tested with Zen 1.26b on Linux.
+
+## Optional interface cleanup
+
+Open `about:profiles` and note the root directory for your profile. Close Zen and run these commands as the profile owner, replacing the example path. The second command removes the changes.
+
+```bash
+python3 improve-zen-browser.py style --profile "/path/to/profile"
+python3 improve-zen-browser.py unstyle --profile "/path/to/profile"
+```
+
+The script adds marked blocks to `chrome/userChrome.css` and `chrome/userContent.css`. They hide selected Sync and Mozilla promotions and simplify the built-in new tab page. Existing styles remain in place. If Zen ignores the files, check `toolkit.legacyUserProfileCustomizations.stylesheets` in `about:config` and restart. Selectors can change between Zen versions. Custom new tab extensions may replace the page entirely.
 
 ## Bundled extensions
-
-Before writing any files, the script checks each signed XPI package against its expected SHA-256 checksum.
 
 | Extension | Version | License | Source code |
 | --- | --- | --- | --- |
 | [uBlock Origin](https://addons.mozilla.org/firefox/addon/ublock-origin/) | 1.77.4 | GPL-3.0-only | [gorhill/uBlock](https://github.com/gorhill/uBlock) |
 | [Decentraleyes](https://addons.mozilla.org/firefox/addon/decentraleyes/) | 3.0.3 | MPL-2.0 | [Decentraleyes](https://git.synz.io/Synzvato/decentraleyes) |
 | [I still don't care about cookies](https://addons.mozilla.org/firefox/addon/istilldontcareaboutcookies/) | 1.1.9 | GPL-3.0-only | [OhMyGuus](https://github.com/OhMyGuus/I-Still-Dont-Care-About-Cookies) |
+
+Run `python3 improve-zen-browser.py update-addons` without sudo to refresh all three packages from Mozilla Add-ons. This is the only command that needs network access. It checks extension IDs, versions and SHA-256 digests before replacing the local files and [manifest](addons.json). Reinstall your chosen preset to deploy the refreshed bundle. Zen handles signature checks and normal browser updates.
+
+## Rollback
+
+Close Zen and run `python3 improve-zen-browser.py restore` with the same permissions and installation path used for installation.
+
+The first backup lives in `distribution/improve-zen-browser/original.json`. If no policy file existed, restore removes the generated one. External policy edits stop the installer so you can compare files before proceeding. Removing an extension from the preset stops managing it. Installed extensions and their data remain in existing profiles. Remove them through `about:addons`. Undo optional interface changes separately with `unstyle`.
+
+## Development and license
+
+Run `python3 -m unittest -v` for the offline test suite. The script, tests and documentation are licensed under [GNU GPL version 3 only](LICENSE). The bundled extensions retain their respective licenses.

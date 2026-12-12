@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <title>Improve Zen Browser</title>
+  <rect x="2" y="2" width="92" height="92" rx="26" fill="#121d2e"/>
+  <g stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M25 29H68L28 67H71" stroke="#76e5d1"/>
+    <path d="M48 18h31v31" stroke="#a5baff" transform="translate(-10 10)"/>
+  </g>
+</svg>
