@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 ADDONS = json.loads((HERE / "addons.json").read_text())
 if set(ADDONS) != {"ublock-origin", "decentraleyes", "istilldontcareaboutcookies"}:
     raise ValueError("Unexpected extension list in addons.json")
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 PREFS = {
     "browser.discovery.enabled": False,
@@ -274,14 +274,17 @@ CHROME = """#appMenu-fxa-sign-in-promo, #appMenu-fxa-signed-out-row,
 #PanelUI-fxa-menu-monitor-button, #context-sendlinktodevice, #context-sendpagetodevice,
 #context-sep-sendlinktodevice, #context-sep-sendpagetodevice,
 [data-l10n-id="sidebar-menu-synced-tabs"] { display: none !important; }"""
+LEGACY_ACCOUNT_RULE = "  #category-sync, #category-more-from-mozilla { display: none !important; }"
+ACCOUNT_RULE = """  #category-more-from-mozilla, setting-group[groupid="accountDisabled"],
+  moz-page-header:has(~ setting-group[groupid="accountDisabled"]) { display: none !important; }"""
 CONTENT = """@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
-  #category-sync, #category-more-from-mozilla { display: none !important; }
+%s
 }
 @-moz-document url("about:newtab"), url("about:home") {
   .logo-and-wordmark, .body-wrapper .top-stories, .weather, .ds-outer-wrapper,
   .sponsored, .personalizeButtonWrapper { display: none !important; }
   body { background: light-dark(#f4f6f7, #171a20) !important; }
-}"""
+}""" % ACCOUNT_RULE
 
 
 def style(profile, remove=False):
@@ -299,6 +302,9 @@ def style(profile, remove=False):
         data = old or b""
         block = ("\n/* Improve Zen Browser begin */\n" + rules +
                  "\n/* Improve Zen Browser end */\n").encode()
+        if name == "userContent.css":
+            legacy = block.replace(ACCOUNT_RULE.encode(), LEGACY_ACCOUNT_RULE.encode())
+            data = data.replace(legacy, block)
         if b"/* Improve Zen Browser " in data and data.count(block) != 1:
             raise ValueError(f"Edited style block in {path}. Review it manually.")
         data = data.replace(block, b"")

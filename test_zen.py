@@ -118,6 +118,20 @@ class Installation(unittest.TestCase):
             zen.style(self.root, True)
         self.assertEqual(css.read_bytes(), b"/* personal CSS */\r\n")
 
+    def test_legacy_style_upgrade(self):
+        (self.root / "prefs.js").touch()
+        css = self.root / "chrome/userContent.css"
+        with patch.object(zen, "elevated", return_value=False):
+            zen.style(self.root)
+            current = css.read_bytes()
+            self.assertIn(b'groupid="accountDisabled"', current)
+            legacy = current.replace(zen.ACCOUNT_RULE.encode(), zen.LEGACY_ACCOUNT_RULE.encode())
+            css.write_bytes(b"/* personal CSS */" + legacy)
+            zen.style(self.root)
+            self.assertEqual(css.read_bytes(), b"/* personal CSS */" + current)
+            zen.style(self.root, True)
+            self.assertEqual(css.read_bytes(), b"/* personal CSS */")
+
     def test_platform_layouts(self):
         self.assertEqual(zen.detect(self.root), self.root.resolve())
         (self.root / "zen").rename(self.root / "zen.exe")

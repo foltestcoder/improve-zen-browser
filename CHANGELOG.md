@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Hide the disabled account card while keeping navigation to import, backup and default browser settings available. Run `style` again to update existing CSS blocks.
+
 ## 1.0.0
 
 - Choose Minimal, Balanced, Strict or individual features in an interactive menu.

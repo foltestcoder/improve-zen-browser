@@ -73,6 +73,10 @@ python3 improve-zen-browser.py unstyle --profile "/path/to/profile"
 
 The script adds marked blocks to `chrome/userChrome.css` and `chrome/userContent.css`. They hide selected Sync and Mozilla promotions and simplify the built-in new tab page. Existing styles remain in place. If Zen ignores the files, check `toolkit.legacyUserProfileCustomizations.stylesheets` in `about:config` and restart. Selectors can change between Zen versions. Custom new tab extensions may replace the page entirely.
 
+The Account and sync navigation entry stays visible because Zen also puts the default browser, import and backup controls there. Run `style` again to upgrade the blocks from 1.0.0.
+
+![Zen 1.26b settings after hiding the disabled account card](docs/settings.png)
+
 ## Bundled extensions
 
 | Extension | Version | License | Source code |

@@ -5,7 +5,7 @@
   <circle cx="23" cy="22" r="5" fill="#fc8888"/><circle cx="41" cy="22" r="5" fill="#ffcc77"/><circle cx="59" cy="22" r="5" fill="#76e5d1"/>
   <g xml:space="preserve" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#dae3f5">
   <text x="394" y="28" text-anchor="middle" fill="#a5baff">improve-zen-browser.py menu</text>
-  <text x="12" y="72">  <tspan fill="#76e5d1" font-weight="bold">IMPROVE ZEN BROWSER</tspan>   /   1.0.0</text>
+  <text x="12" y="72">  <tspan fill="#76e5d1" font-weight="bold">IMPROVE ZEN BROWSER</tspan>   /   1.0.1</text>
   <text x="12" y="93">  /opt/zen-browser-bin</text>
   <text x="12" y="114"></text>
   <text x="12" y="135">  [m] Minimal    [b] Balanced    [s] Strict    [1-10] Custom</text>
