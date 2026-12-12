@@ -1,41 +1,49 @@
 # Improve Zen Browser
 
-Скрипт для Linux отключает аккаунт Mozilla и Sync, отправку телеметрии, исследования Firefox, экспериментальные изменения Nimbus, Firefox Suggest, рекламные блоки и рекомендации Mozilla. Также задаёт настройки отключения Firefox Relay, промо VPN и Pocket в сборках, где они поддерживаются.
+Improve Zen Browser is a Linux script that disables Mozilla accounts and Sync, telemetry uploads, Firefox Studies, Nimbus rollouts, Firefox Suggest, sponsored content, and Mozilla recommendations. It also disables Firefox Relay, VPN promotions, and Pocket where the build supports those preferences.
 
-Действует на **все профили и всех пользователей выбранной установки Zen**. Потребуется перезапуск. Скрипт не удаляет данные аккаунта и не меняет файлы профиля напрямую.
+The changes apply to **all users and profiles of the selected Zen installation** after a restart. The script leaves account data intact and does not edit profile files directly.
 
-## Установка
+## Installation
 
-Скачайте и распакуйте весь репозиторий. Закройте Zen. Выполните в каталоге проекта с Python 3.9 или новее.
+Download and extract the entire repository. Keep the three XPI files next to the script. Close Zen, then run these commands from the project directory with Python 3.9 or later.
 
 ```bash
 python3 improve-zen-browser.py preview
 sudo /usr/bin/python3 -I improve-zen-browser.py install
 ```
 
-Первая команда показывает итоговые политики без записи. По умолчанию используется каталог Arch Linux `/opt/zen-browser-bin`. Для другой распакованной сборки добавьте к каждой команде `--zen-dir /путь/к/zen` с каталогом файлов `zen` и `application.ini`. Для установки в собственный каталог запускайте без sudo. Flatpak и AppImage с каталогом только для чтения не поддерживаются.
+The first command shows the proposed policies without writing any files. The second installs them and copies the bundled extensions into Zen’s installation directory.
 
-Откройте `about:policies` и `about:addons`. Расширения устанавливаются из локальных файлов при запуске. Их можно отключать. Проверено на Zen 1.26b с новым профилем без сети.
+The default location is `/opt/zen-browser-bin` on Arch Linux. For another unpacked build, append `--zen-dir /path/to/zen` to each command. Choose the directory containing both `zen` and `application.ini`. Omit `sudo` if you own the installation directory. Read-only Flatpak and AppImage installations are unsupported.
 
-## Что остаётся
+Restart Zen and check `about:policies` and `about:addons`. Zen installs the extensions from local files at startup. You can disable them individually. Offline installation was tested with a fresh profile on Zen 1.26b.
 
-Zen использует Gecko. Политики не удаляют код Mozilla и не блокируют домены. Проверка подписей, защитные списки, Remote Settings и обновления расширений могут обращаться к Mozilla. Настройки обновления браузера сохраняются. После обновления пакета Zen проверьте, остались ли политики активны.
+## Remaining Mozilla connections
 
-## Откат
+Zen uses Gecko. These policies do not remove Mozilla code or block domains. Signature checks, security lists, Remote Settings, and extension updates may still contact Mozilla. The script preserves your browser update settings. After updating the Zen package, check that the policies are still active.
 
-Закройте Zen и выполните в каталоге проекта
+## Restore previous policies
+
+Close Zen and run the following command from the project directory.
 
 ```bash
 sudo /usr/bin/python3 -I improve-zen-browser.py restore
 ```
 
-Скрипт сохраняет первоначальный `distribution/policies.json` в `distribution/improve-zen-browser/original.json`. Если файла не было, откат удаляет созданный файл политик. Повторный запуск сохраняет первую копию. При внешних правках скрипт остановится, чтобы вы могли сравнить текущие политики с копией. Откат не удаляет расширения и их данные из профилей. Ненужные расширения можно удалить через `about:addons`.
+The script backs up `distribution/policies.json` to `distribution/improve-zen-browser/original.json`. Reinstalling preserves the first backup. If no policy file existed before installation, the restore command removes the one the script created. If another program or user edits the policies, the script stops so you can compare the current file with the backup.
 
-## Комплект поставки
+Restoring policies leaves extensions and their data in existing profiles. Remove unwanted extensions through `about:addons`.
 
-Оригинальные подписанные XPI сверяются с SHA-256 в скрипте до записи. Лицензии расширений принадлежат их авторам.
+## License
 
-| Расширение | Версия | Лицензия | Исходный код |
+The script and documentation are licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). The bundled extensions retain their own licenses.
+
+## Bundled extensions
+
+Before writing any files, the script checks each signed XPI package against its expected SHA-256 checksum.
+
+| Extension | Version | License | Source code |
 | --- | --- | --- | --- |
 | [uBlock Origin](https://addons.mozilla.org/firefox/addon/ublock-origin/) | 1.77.4 | GPL-3.0-only | [gorhill/uBlock](https://github.com/gorhill/uBlock) |
 | [Decentraleyes](https://addons.mozilla.org/firefox/addon/decentraleyes/) | 3.0.3 | MPL-2.0 | [Decentraleyes](https://git.synz.io/Synzvato/decentraleyes) |

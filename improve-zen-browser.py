@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Improve Zen Browser — локальная установка политик и расширений для Linux."""
+# SPDX-License-Identifier: GPL-3.0-only
+"""Improve Zen Browser installs policies and bundled extensions on Linux."""
 import argparse
 import hashlib
 import json
@@ -52,19 +53,19 @@ def write(path, data, mode=0o644):
 def configure(root, action):
     root = root.resolve()
     if not (root / "zen").is_file() or "Name=Zen" not in (root / "application.ini").read_text().splitlines():
-        raise ValueError(f"Не найдена установка Zen в {root}")
+        raise ValueError(f"No Zen installation found in {root}")
     folder = root / "distribution"
     target = folder / "policies.json"
     assets = folder / "improve-zen-browser"
     backup = assets / "original.json"
     stamp = assets / "installed.sha256"
     if any(p.is_symlink() for p in (folder, target, assets, backup, stamp)):
-        raise ValueError("Символическая ссылка в пути политик")
+        raise ValueError("The policy path contains a symbolic link")
     original = target.read_bytes() if target.exists() else None
     mode = target.stat().st_mode & 0o777 if target.exists() else 0o644
     if assets.exists():
         if not stamp.exists() or original is None or hashlib.sha256(original).hexdigest() != stamp.read_text():
-            raise ValueError(f"Политики изменены или установка прервана. Проверьте {assets}")
+            raise ValueError(f"Policies changed or installation was interrupted. Check {assets}")
         if action == "restore":
             if backup.exists():
                 write(target, backup.read_bytes(), mode)
@@ -73,15 +74,15 @@ def configure(root, action):
                 target.unlink()
                 (assets / "no-original").unlink()
             else:
-                raise ValueError("Нет резервной копии")
+                raise ValueError("Policy backup missing")
             for slug in ADDONS:
                 (assets / (slug + ".xpi")).unlink(missing_ok=True)
             stamp.unlink()
             assets.rmdir()
-            print("Политики восстановлены. Перезапустите Zen.")
+            print("Policies restored. Restart Zen to apply the changes.")
             return
     elif action == "restore":
-        raise ValueError("Нет сохранённой установки")
+        raise ValueError("No previous installation of Improve Zen Browser to restore")
 
     config = json.loads(original if original is not None else b"{}")
     policies = config.setdefault("policies", {})
@@ -103,7 +104,7 @@ def configure(root, action):
         path = assets / (slug + ".xpi")
         data = Path(__file__).resolve().with_name(path.name).read_bytes()
         if hashlib.sha256(data).hexdigest() != digest:
-            raise ValueError(f"Неверная сумма SHA-256 для {path.name}")
+            raise ValueError(f"SHA-256 checksum mismatch for {path.name}")
         files[path] = data
         extensions.setdefault(guid, {}).update(installation_mode="normal_installed",
                                                 install_url=path.as_uri())
@@ -123,12 +124,14 @@ def configure(root, action):
         write(path, data)
     write(stamp, hashlib.sha256(output).hexdigest().encode())
     write(target, output, mode)
-    print(f"Готово. Перезапустите Zen и проверьте about:policies и about:addons.\n{target}")
+    print(f"Policies installed at {target}.\nRestart Zen and check about:policies and about:addons.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["preview", "install", "restore"], nargs="?", default="preview")
-    parser.add_argument("--zen-dir", type=Path, default=Path("/opt/zen-browser-bin"))
+    parser.add_argument("action", choices=["preview", "install", "restore"], nargs="?", default="preview",
+                        help="Preview changes (default), install policies and extensions, or restore previous policies")
+    parser.add_argument("--zen-dir", type=Path, default=Path("/opt/zen-browser-bin"),
+                        help="Directory containing zen and application.ini (default: %(default)s)")
     args = parser.parse_args()
     try:
         configure(args.zen_dir, args.action)
