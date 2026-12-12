@@ -13,5 +13,15 @@
     "id": "idcac-pub@guus.ninja",
     "version": "1.1.9",
     "sha256": "42922f61cfc53e2103e492ddbe5736caf503d9dad4a88690efc4c64dac10d5c7"
+  },
+  "privacy-badger17": {
+    "id": "jid1-MnnxcxisBPnSXQ@jetpack",
+    "version": "2026.9.15",
+    "sha256": "97cd8911e3486da34a532a7c7f2806cd6d0cfa117a1fbe5e8747042a94442d62"
+  },
+  "fluid-for-youtube": {
+    "id": "fluid-for-youtube-xcc-ffd7c4325b15478aa3cd9d665314caa4@addons.mozilla.org",
+    "version": "1.3.1",
+    "sha256": "47aeea770f3bb6b467e012765b37783f45d6a7f32c0125710ad5596b8d9ad4ee"
   }
 }

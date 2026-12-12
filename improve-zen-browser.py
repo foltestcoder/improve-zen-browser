@@ -12,9 +12,10 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 ADDONS = json.loads((HERE / "addons.json").read_text())
-if set(ADDONS) != {"ublock-origin", "decentraleyes", "istilldontcareaboutcookies"}:
+DEFAULT_ADDONS = {"ublock-origin", "decentraleyes", "istilldontcareaboutcookies", "privacy-badger17"}
+if set(ADDONS) != DEFAULT_ADDONS | {"fluid-for-youtube"}:
     raise ValueError("Unexpected extension list in addons.json")
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 
 PREFS = {
     "browser.discovery.enabled": False,
@@ -50,11 +51,13 @@ FEATURES = {
     "ublock-origin": "Install uBlock Origin",
     "decentraleyes": "Install Decentraleyes",
     "istilldontcareaboutcookies": "Install I still don't care about cookies",
+    "privacy-badger17": "Install Privacy Badger (EFF)",
+    "youtube-speedup": "YouTube speedup via Fluid (H.264 may limit resolution)",
 }
 PRESETS = {
     "minimal": {"mozilla"},
-    "balanced": {"mozilla", "ai", "prefetch", *ADDONS},
-    "strict": set(FEATURES),
+    "balanced": {"mozilla", "ai", "prefetch", *DEFAULT_ADDONS},
+    "strict": set(FEATURES) - {"youtube-speedup"},
 }
 NETWORK = {
     "prefetch": {"network.dns.disablePrefetch": True,
@@ -150,7 +153,8 @@ def build(original, assets, selected):
         policies.setdefault("Preferences", {})[key] = {"Value": value, "Status": "locked"}
     files = {}
     for slug, addon in ADDONS.items():
-        if slug not in selected:
+        feature = "youtube-speedup" if slug == "fluid-for-youtube" else slug
+        if feature not in selected:
             continue
         path = assets / (slug + ".xpi")
         data = (HERE / path.name).read_bytes()
@@ -266,6 +270,8 @@ def configure(root, action, selected):
         if not installed and assets.is_dir() and not any(assets.iterdir()):
             assets.rmdir()
         raise
+    if "youtube-speedup" in selected:
+        print("Fluid for YouTube prefers H.264. Disable codec filtering in its popup if needed.")
     print(f"Policies installed at {target}.\nRestart Zen and check about:policies and about:addons.")
 
 
@@ -287,7 +293,23 @@ CONTENT = """@-moz-document url-prefix("about:preferences"), url-prefix("about:s
 }""" % ACCOUNT_RULE
 
 
-def style(profile, remove=False):
+YOUTUBE = """@-moz-document domain("youtube.com") {
+  #cinematics, #cinematics-container, ytd-watch-flexy #ambient-light {
+    display: none !important;
+  }
+  ytd-thumbnail, ytd-thumbnail img, yt-thumbnail-view-model img,
+  ytd-rich-grid-media #thumbnail, ytd-moving-thumbnail-renderer {
+    transition: none !important;
+    animation: none !important;
+  }
+  ytd-comments ytd-comment-thread-renderer {
+    content-visibility: auto !important;
+    contain-intrinsic-block-size: auto 120px !important;
+  }
+}"""
+
+
+def style(profile, remove=False, *, youtube=False):
     if elevated():
         raise ValueError("Run profile styling as the profile owner without sudo")
     if not profile or not (profile / "prefs.js").is_file():
@@ -296,19 +318,27 @@ def style(profile, remove=False):
     if chrome.is_symlink():
         raise ValueError("Refusing a linked chrome directory")
     changes = {}
-    for name, rules in [("userChrome.css", CHROME), ("userContent.css", CONTENT)]:
+    label = "Improve Zen YouTube" if youtube else "Improve Zen Browser"
+    styles = [("userContent.css", YOUTUBE)] if youtube else [
+        ("userChrome.css", CHROME), ("userContent.css", CONTENT)]
+    for name, rules in styles:
         path = chrome / name
         old = read(path)
         data = old or b""
-        block = ("\n/* Improve Zen Browser begin */\n" + rules +
-                 "\n/* Improve Zen Browser end */\n").encode()
-        if name == "userContent.css":
+        begin = f"/* {label} begin */".encode()
+        end = f"/* {label} end */".encode()
+        block = b"\n" + begin + b"\n" + rules.encode() + b"\n" + end + b"\n"
+        if not youtube and name == "userContent.css":
             legacy = block.replace(ACCOUNT_RULE.encode(), LEGACY_ACCOUNT_RULE.encode())
             data = data.replace(legacy, block)
-        if b"/* Improve Zen Browser " in data and data.count(block) != 1:
-            raise ValueError(f"Edited style block in {path}. Review it manually.")
-        data = data.replace(block, b"")
-        if not remove:
+        if begin in data or end in data:
+            if data.count(begin) != 1 or data.count(end) != 1 or block not in data:
+                raise ValueError(f"Edited style block in {path}. Review it manually.")
+            if remove:
+                data = data.replace(block, b"")
+        elif remove:
+            continue
+        else:
             data += block
         changes[path] = (data or None, path.stat().st_mode & 0o777 if old is not None else 0o600)
     if not remove:
@@ -358,7 +388,23 @@ def refresh():
     print("Bundle verified. Run install to deploy it.")
 
 
-def menu(root):
+def youtube_menu(profile):
+    if elevated():
+        print("Run the menu without sudo to change profile settings.")
+        return
+    print("YouTube only: hide ambient glow, reduce thumbnail effects and defer offscreen comments.")
+    print("Close Zen first. Find the profile root in about:profiles.")
+    if not profile:
+        value = input("Profile directory (blank to cancel): ").strip()
+        if not value:
+            return
+        profile = Path(value).expanduser()
+    choice = input(f"{profile}  [1] Enable  [2] Disable  [Enter] Cancel: ").strip()
+    if choice in ("1", "2"):
+        style(profile, choice == "2", youtube=True)
+
+
+def menu(root, profile=None):
     selected = PRESETS["balanced"].copy()
     preset = "balanced"
     color = sys.stdout.isatty() and "NO_COLOR" not in os.environ
@@ -367,15 +413,22 @@ def menu(root):
         if sys.stdout.isatty():
             print("\033[2J\033[H", end="")
         print(f"  {accent}IMPROVE ZEN BROWSER{reset}   /   {VERSION}\n  {root}\n")
-        print("  [m] Minimal    [b] Balanced    [s] Strict    [1-10] Custom")
+        print(f"  [m] Minimal    [b] Balanced    [s] Strict    [1-{len(FEATURES)}] Custom")
         print(f"  Current: {preset.title()}    |    All profiles on this installation\n")
         for i, (key, label) in enumerate(FEATURES.items(), 1):
             print(f"  {i:2}  {accent if key in selected else muted}[{'x' if key in selected else ' '}]{reset}  {label}")
-        print("\n  [p] Preview    [c] Check    [i] Install    [r] Restore    [q] Quit")
+        print("\n  [y] YouTube visual effects (one profile, without sudo)")
+        print("  [p] Preview    [c] Check    [i] Install    [r] Restore    [q] Quit")
         choice = input("  > ").strip().lower()
         if choice == "q":
             return
-        if choice in ("m", "b", "s"):
+        if choice == "y":
+            try:
+                youtube_menu(profile)
+            except (OSError, ValueError) as error:
+                print(error)
+            input("  Press Enter to continue ")
+        elif choice in ("m", "b", "s"):
             preset = {"m": "minimal", "b": "balanced", "s": "strict"}[choice]
             selected = PRESETS[preset].copy()
         elif choice.isdigit() and 1 <= int(choice) <= len(FEATURES):
@@ -403,10 +456,10 @@ def main():
     parser.add_argument("--version", action="version", version=VERSION)
     parser.add_argument("action", nargs="?", default="preview",
                         choices=["preview", "menu", "install", "check", "restore", "style",
-                                 "unstyle", "update-addons"],
+                                 "unstyle", "youtube-on", "youtube-off", "update-addons"],
                         help="Default: preview. Only update-addons needs network access.")
     parser.add_argument("--zen-dir", type=Path, help="Override automatic Zen detection")
-    parser.add_argument("--profile", type=Path, help="Profile directory for style or unstyle")
+    parser.add_argument("--profile", type=Path, help="Profile directory for CSS or YouTube settings")
     parser.add_argument("--preset", choices=[*PRESETS, "custom"], default="balanced")
     parser.add_argument("--enable", nargs="+", choices=FEATURES, default=[])
     parser.add_argument("--disable", nargs="+", choices=FEATURES, default=[])
@@ -417,8 +470,10 @@ def main():
             refresh()
         elif args.action in ("style", "unstyle"):
             style(args.profile, args.action == "unstyle")
+        elif args.action in ("youtube-on", "youtube-off"):
+            style(args.profile, args.action == "youtube-off", youtube=True)
         elif args.action == "menu":
-            menu(detect(args.zen_dir))
+            menu(detect(args.zen_dir), args.profile)
         else:
             if not selected and args.action != "restore":
                 parser.error("Select features with --enable or use restore")

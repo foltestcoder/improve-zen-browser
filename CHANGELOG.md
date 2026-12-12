@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Bundle EFF Privacy Badger for offline installation in Balanced and Strict.
+- Add optional YouTube speedup via Fluid for YouTube (menu option 12). Codec filtering can limit resolution.
+- Add independent profile styles for YouTube (menu key Y, or youtube-on and youtube-off). Preserve user styles and interface cleanup rules.
+
 ## 1.0.1
 
 - Hide the disabled account card while keeping navigation to import, backup and default browser settings available. Run `style` again to update existing CSS blocks.

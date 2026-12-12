@@ -1,14 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 788 482">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 788 545">
   <title>Improve Zen Browser terminal menu, Balanced preset</title>
-  <rect width="788" height="482" rx="16" fill="#101929"/>
+  <rect width="788" height="545" rx="16" fill="#101929"/>
   <path d="M0 43H788" stroke="#293851"/>
   <circle cx="23" cy="22" r="5" fill="#fc8888"/><circle cx="41" cy="22" r="5" fill="#ffcc77"/><circle cx="59" cy="22" r="5" fill="#76e5d1"/>
   <g xml:space="preserve" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#dae3f5">
   <text x="394" y="28" text-anchor="middle" fill="#a5baff">improve-zen-browser.py menu</text>
-  <text x="12" y="72">  <tspan fill="#76e5d1" font-weight="bold">IMPROVE ZEN BROWSER</tspan>   /   1.0.1</text>
+  <text x="12" y="72">  <tspan fill="#76e5d1" font-weight="bold">IMPROVE ZEN BROWSER</tspan>   /   1.1.0</text>
   <text x="12" y="93">  /opt/zen-browser-bin</text>
   <text x="12" y="114"></text>
-  <text x="12" y="135">  [m] Minimal    [b] Balanced    [s] Strict    [1-10] Custom</text>
+  <text x="12" y="135">  [m] Minimal    [b] Balanced    [s] Strict    [1-12] Custom</text>
   <text x="12" y="156">  Current: Balanced    |    All profiles on this installation</text>
   <text x="12" y="177"></text>
   <text x="12" y="198">   1  <tspan fill="#76e5d1">[x]</tspan>  Disable accounts, Sync, telemetry, studies and promotions</text>
@@ -21,8 +21,10 @@
   <text x="12" y="345">   8  <tspan fill="#76e5d1">[x]</tspan>  Install uBlock Origin</text>
   <text x="12" y="366">   9  <tspan fill="#76e5d1">[x]</tspan>  Install Decentraleyes</text>
   <text x="12" y="387">  10  <tspan fill="#76e5d1">[x]</tspan>  Install I still don&#x27;t care about cookies</text>
-  <text x="12" y="408"></text>
-  <text x="12" y="429">  [p] Preview    [c] Check    [i] Install    [r] Restore    [q] Quit</text>
-  <text x="12" y="450">  &gt; </text>
+  <text x="12" y="408">  11  <tspan fill="#76e5d1">[x]</tspan>  Install Privacy Badger (EFF)</text>
+  <text x="12" y="429">  12  <tspan fill="#79869d">[ ]</tspan>  YouTube speedup via Fluid (H.264 may limit resolution)</text>
+  <text x="12" y="471">  [y] YouTube visual effects (one profile, without sudo)</text>
+  <text x="12" y="492">  [p] Preview    [c] Check    [i] Install    [r] Restore    [q] Quit</text>
+  <text x="12" y="513">  &gt; </text>
   </g>
 </svg>

@@ -46,7 +46,7 @@ class Installation(unittest.TestCase):
         self.assertNotIn("media.peerconnection.enabled", self.policies()["Preferences"])
         self.assertEqual(self.policies()["AIControls"]["Translations"]["Value"], "available")
         self.run_action("check")
-        self.assertEqual(len(self.policies()["ExtensionSettings"]), 3)
+        self.assertEqual(len(self.policies()["ExtensionSettings"]), 4)
         self.run_action("install", "minimal")
         self.assertNotIn("AIControls", self.policies())
         self.assertNotIn("ExtensionSettings", self.policies())
@@ -149,3 +149,62 @@ class Installation(unittest.TestCase):
             zen.menu(self.root)
         self.assertNotIn("media.peerconnection.enabled", self.policies()["Preferences"])
         self.assertIn("EnableTrackingProtection", self.policies())
+
+    def test_badger(self):
+        slug = "privacy-badger17"
+        for preset in ("balanced", "strict"):
+            self.assertIn(slug, zen.PRESETS[preset])
+        self.assertNotIn(slug, zen.PRESETS["minimal"])
+        config, files = zen.build(None, self.assets, {slug})
+        self.assertEqual(list(files), [self.assets / "privacy-badger17.xpi"])
+        self.assertEqual(list(json.loads(config)["policies"]["ExtensionSettings"]),
+                         ["jid1-MnnxcxisBPnSXQ@jetpack"])
+
+    def test_youtube_independent(self):
+        (self.root / "prefs.js").touch()
+        css = self.root / "chrome/userContent.css"
+        css.parent.mkdir()
+        original = b"/* existing */\r\n"
+        css.write_bytes(original)
+        with patch.object(zen, "elevated", return_value=False), contextlib.redirect_stdout(io.StringIO()):
+            zen.style(self.root, youtube=True)
+            zen.style(self.root, youtube=True)
+            self.assertFalse((css.parent / "userChrome.css").exists())
+            self.assertEqual(css.read_bytes().count(b'domain("youtube.com")'), 1)
+            zen.style(self.root)
+            zen.style(self.root, True, youtube=True)
+            self.assertIn(zen.CONTENT.encode(), css.read_bytes())
+            self.assertNotIn(zen.YOUTUBE.encode(), css.read_bytes())
+            zen.style(self.root, True)
+            self.assertEqual(css.read_bytes(), original)
+
+    def test_youtube_menu_and_edited_block(self):
+        (self.root / "prefs.js").touch()
+        css = self.root / "chrome/userContent.css"
+        with patch.object(zen, "elevated", return_value=False), contextlib.redirect_stdout(io.StringIO()):
+            with patch("builtins.input", side_effect=["y", "1", "", "q"]):
+                zen.menu(self.root, self.root)
+            self.assertFalse(self.target.exists())
+            self.assertIn(zen.YOUTUBE.encode(), css.read_bytes())
+            changed = css.read_bytes().replace(b"120px", b"95px")
+            css.write_bytes(changed)
+            with self.assertRaises(ValueError):
+                zen.style(self.root, True, youtube=True)
+            self.assertEqual(css.read_bytes(), changed)
+
+    def test_speedup_opt_in(self):
+        for preset in zen.PRESETS.values():
+            self.assertNotIn("youtube-speedup", preset)
+        with patch("builtins.input", side_effect=["12", "i", "y"]), contextlib.redirect_stdout(io.StringIO()):
+            zen.menu(self.root)
+        ident = zen.ADDONS["fluid-for-youtube"]["id"]
+        self.assertIn(ident, self.policies()["ExtensionSettings"])
+        self.assertTrue((self.assets / "fluid-for-youtube.xpi").is_file())
+        self.run_action("install", "strict")
+        self.assertNotIn(ident, self.policies()["ExtensionSettings"])
+        self.assertFalse((self.assets / "fluid-for-youtube.xpi").exists())
+
+    def test_speedup_standalone(self):
+        result, packages = zen.build(None, self.assets, {"youtube-speedup"})
+        self.assertEqual(list(packages), [self.assets / "fluid-for-youtube.xpi"])
+        self.assertEqual(list(json.loads(result)["policies"]), ["ExtensionSettings"])
