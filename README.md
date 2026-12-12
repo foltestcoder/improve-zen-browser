@@ -8,7 +8,7 @@
 
 Choose which Mozilla services to disable in Zen, install four privacy extensions and an optional YouTube extension offline, and restore your original policies at any time. The installer uses only the Python standard library.
 
-[Download the latest release](https://github.com/foltestcoder/improve-zen-browser/releases/latest) · [Presets](#presets) · [Rollback](#rollback)
+[Download the latest release](https://github.com/foltestcoder/improve-zen-browser/releases/latest) · [Standalone CSS mod](https://github.com/foltestcoder/improve-zen-browser/tree/main/zen-mod) · [Presets](#presets) · [Rollback](#rollback)
 
 ## Quick start
 
@@ -130,4 +130,4 @@ The first backup lives in `distribution/improve-zen-browser/original.json`. If n
 
 ## Development and license
 
-Run `python3 -m unittest -v` for the offline test suite. The script, tests and documentation are licensed under [GNU GPL version 3 only](LICENSE). The bundled extensions retain their respective licenses.
+Run `python3 -m unittest -v` for the offline test suite. The script, tests and documentation are licensed under [GNU GPL version 3 only](LICENSE). The standalone files in `zen-mod/` are available under CC BY-NC-SA 4.0. The bundled extensions retain their respective licenses.
