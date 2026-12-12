@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: CC-BY-NC-SA-4.0 */
+#appMenu-fxa-sign-in-promo, #appMenu-fxa-signed-out-row,
+#PanelUI-fxa-menu-sync-status-off-card, #PanelUI-fxa-menu-get-firefox-mobile,
+#PanelUI-fxa-menu-monitor-button, #context-sendlinktodevice, #context-sendpagetodevice,
+#context-sep-sendlinktodevice, #context-sep-sendpagetodevice,
+[data-l10n-id="sidebar-menu-synced-tabs"] { display: none !important; }
